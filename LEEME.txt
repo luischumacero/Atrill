@@ -1,0 +1,20 @@
+﻿ATRIL EN TU COMPUTADORA
+
+1. Extrae todo el ZIP en una carpeta. No lo abras desde dentro del ZIP.
+2. Windows: doble clic en "Abrir Atril (Windows).bat".
+   Si sale un aviso azul de Windows: "Más información" y "Ejecutar de todas formas".
+   Mac: doble clic en "Abrir Atril (Mac y Linux).command". Si lo bloquea, ve a Ajustes del Sistema,
+   Privacidad y seguridad, y pulsa "Abrir igualmente". Necesita Python 3; si falta, te lo dirá.
+   Linux: ejecuta ese mismo archivo, o "python3 servidor.py" en esta carpeta.
+3. Se abre el navegador en http://localhost:8123/
+   Deja abierta la ventana negra mientras lo usas. Ciérrala para terminar.
+
+No abras index.html directamente: el navegador bloquea parte de la app si no pasa por el servidor.
+
+TUS OBRAS
+Quedan en el navegador con el que abras Atril, no dentro de esta carpeta. Usa siempre el mismo
+navegador y no borres sus datos. Exporta en MusicXML lo que no quieras perder.
+Las obras que tienes en claude.ai no aparecen aquí: expórtalas en MusicXML y ábrelas en esta copia.
+
+Funciona sin internet. Solo tu computadora puede abrirlo.
+Los créditos y licencias están al final de la página de inicio.

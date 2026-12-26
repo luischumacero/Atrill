@@ -1,0 +1,1 @@
+{ "name": "atril", "private": true, "type": "module", "description": "Transcriptor y editor de partituras", "scripts": { "start": "node tests/server.mjs . 8123" } }

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Atril, transcriptor de partituras</title>
+<meta name="claude:search" content="Transcriptor y editor de partituras. Lee imágenes, PDF, MIDI, MusicXML y musx de Finale, y convierte MP3 o WAV en un piano roll editable. Deja corregir, escuchar y numerar las notas, arreglarlas para banda, agregar acompañamiento de cumbia, huayno, balada, salsa o marcha, crear segunda y tercera voz, volver a versiones anteriores y exportar PDF, MusicXML, MIDI o MP3. Aspecto sobrio en azul marino. También: arreglador automático, audio a partitura, audio to MIDI, OMR, escáner de partituras, sheet music scanner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/letras.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-view="home">
+<main id="home">
+  <section class="hall">
+    <div class="hallin"><h1>Atril</h1><p>Pasa tus partituras y tus audios a notas que puedes corregir, arreglar y escuchar.</p>
+    <div class="stands"><button id="go-part" class="stand"><svg id="art-part" viewBox="0 0 420 400" aria-hidden="true"></svg><b>Partitura individual</b><span>Un solo instrumento</span></button>
+    <button id="go-score" class="stand"><svg id="art-score" viewBox="0 0 420 400" aria-hidden="true"></svg><b>Score completo</b><span>Todos los instrumentos juntos</span></button></div>
+    <button id="go-audio" class="gaud"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 13v6M9 8v16M15 3v26M21 10v12M27 6v20M33 12v8M39 8v16M45 13v6"/></svg><span><b>Transcribir un audio</b>MP3 o WAV a piano roll, y de ahí a un arreglo</span></button>
+    <p class="fmt">Imagen, PDF, audio (MP3, WAV), MIDI, MusicXML (.xml, .mxl) y Finale (.musx). También puedes soltar los archivos aquí.</p></div>
+  </section>
+  <section class="shelf"><div class="shead"><h2>Tus partituras</h2><div><button id="b-new" class="ghost">Partitura en blanco</button><button id="b-demo" class="ghost">Abrir el ejemplo</button></div></div><div id="works"></div></section>
+  <footer class="foot"><button id="b-about" class="link">Créditos y licencias</button></footer>
+</main>
+<main id="import" hidden></main>
+<main id="roll" hidden></main>
+<main id="editor" hidden>
+  <header class="top">
+    <button id="e-back" class="ic" aria-label="Volver al inicio" title="Inicio"></button>
+    <button id="e-title" class="ttl" title="Título y autores"></button><span id="e-save" role="status"></span>
+    <div class="tp"><button id="p-start" class="ic" aria-label="Ir al principio" title="Al principio"></button><button id="p-play" class="ic play" aria-label="Reproducir" title="Reproducir (espacio)"></button><span id="p-time">0:00</span></div>
+    <label class="spd" title="Velocidad"><input id="p-rate" type="range" min="25" max="200" step="5" value="100" aria-label="Velocidad"><output id="p-rl">100 %</output></label>
+    <div class="tgl"><button id="p-metro" class="ic" aria-pressed="false" aria-label="Metrónomo" title="Metrónomo"></button><button id="p-count" class="tx" aria-pressed="false" title="Un compás de cuenta antes de empezar">1234</button><button id="p-loop" class="ic" aria-pressed="false" aria-label="Repetir la selección" title="Repetir la selección"></button></div>
+    <div class="rt"><button id="e-undo" class="ic" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"></button><button id="e-redo" class="ic" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"></button><button id="e-export" class="main">Exportar</button></div>
+  </header>
+  <nav class="tools" aria-label="Herramientas"><div class="trow"><div class="tabs" id="tabs"></div><button id="b-write" class="wr" data-c="input" aria-pressed="false" title="Escribir notas (N)">Escribir</button></div><div class="tray" id="tray" hidden></div></nav><div id="reh" role="region" aria-label="Ensayo" hidden></div><div id="ruler" hidden aria-label="Números de compás"><div></div></div>
+  <div class="mid"><div class="stage" id="stage" tabindex="0" aria-label="Partitura"><div id="pages"></div></div><aside id="panel" hidden></aside></div>
+  <div id="keys" hidden><div id="kb"></div></div>
+  <footer class="bot"><label>Ver<select id="v-part"></select></label><label>Modo<select id="v-mode"><option value="page">Hoja</option><option value="flow">Pantalla</option><option value="strip">Cinta</option></select></label><span class="zoom"><button id="z-out" class="ic" aria-label="Alejar"></button><output id="z-l">100 %</output><button id="z-in" class="ic" aria-label="Acercar"></button></span><span id="s-info" role="status"></span><span class="pb"><button id="b-ens" aria-pressed="false">Ensayo</button><button id="b-keys" aria-pressed="false">Piano</button><button id="b-mix" aria-pressed="false">Instrumentos</button><button id="b-rev" aria-pressed="false">Revisar</button></span></footer>
+</main>
+<div id="drop" hidden><div><button type="button" class="dz" data-m="part">Soltar como partitura individual</button><button type="button" class="dz" data-m="score">Soltar como score completo</button></div></div>
+<input type="file" id="file" multiple hidden>
+<div id="toast" role="status"></div>
+<script src="lib/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

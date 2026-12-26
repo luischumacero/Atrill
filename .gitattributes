@@ -1,0 +1,10 @@
+* text=auto
+*.bat -text
+*.ps1 -text
+LEEME.txt -text
+*.command text eol=lf
+*.bin binary
+*.onnx binary
+*.wasm binary
+*.pfb binary
+lib/** -text
