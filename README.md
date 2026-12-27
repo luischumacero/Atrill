@@ -1,6 +1,6 @@
 # Atril
 
-Transcriptor y editor de partituras que funciona en el navegador. Lee imágenes, PDF, MIDI, MusicXML y musx, convierte MP3 o WAV en notas, y permite corregir, arreglar, escuchar y exportar.
+Transcriptor y editor de partituras que funciona en el navegador. Lee imágenes, PDF, MIDI, MusicXML y musx, convierte MP3 o WAV en notas, y permite corregir, arreglar, escuchar y exportar. Muestra el dibujo de la digitación de flautín, flauta, clarinete, saxofones, trompeta, melófono, corno, trombón, barítono y tuba.
 
 ## Usarlo
 

@@ -10,7 +10,7 @@ import { buildScore } from './omr-score.js';
 export const ACCEPT = 'image/*,audio/*,.mp3,.wav,.ogg,.m4a,.flac,.pdf,.mid,.midi,.kar,.xml,.musicxml,.mxl,.musx,application/pdf';
 const ext = f => (/\.([a-z0-9]+)$/i.exec(f.name)?.[1] || '').toLowerCase(), base = f => f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
 const isPage = f => /^image\//.test(f.type) || ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'heic', 'heif', 'tif', 'tiff'].includes(ext(f));
-export const insOptions = sel => { const g = {}; INSTR.forEach((i, k) => (g[i.fam] ||= []).push(`<option value="${k}"${k === sel ? ' selected' : ''}>${esc(i.name)}</option>`)); return Object.entries(g).map(([n, o]) => `<optgroup label="${esc(n)}">${o.join('')}</optgroup>`).join(''); };
+export const insOptions = sel => { const g = {}; INSTR.forEach((i, k) => (g[i.fam] ||= []).push(`<option value="${k}"${k === sel ? ' selected' : ''}>${esc(i.name.replace('Bombardino', 'Bombardino o barítono'))}</option>`)); return Object.entries(g).map(([n, o]) => `<optgroup label="${esc(n)}">${o.join('')}</optgroup>`).join(''); };
 
 /** Archivos con notas (no imágenes): MusicXML, MIDI, Finale. */
 export async function readSymbolic(f) {

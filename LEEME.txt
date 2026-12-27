@@ -16,6 +16,11 @@ Usa Chrome o Edge en una computadora, con internet. En "Transcribir un audio" pe
 "Reproducir y grabar" y acepta con "Compartir". Atril graba el sonido de la página mientras el video
 se reproduce, sin micrófono.
 
+DIBUJO DE LA DIGITACIÓN
+Abre una partitura y pulsa "Digitación" en la barra de abajo. Toca una nota y verás los pistones, la vara
+o las llaves, con otras formas de hacerla. Hay para flautín, flauta, clarinete, saxofones, trompeta,
+melófono, corno, trombón, barítono y tuba. "Tabla de posiciones" muestra todas las notas del instrumento.
+
 TUS OBRAS
 Quedan en el navegador con el que abras Atril, no dentro de esta carpeta. Usa siempre el mismo
 navegador y no borres sus datos. Exporta en MusicXML lo que no quieras perder.
