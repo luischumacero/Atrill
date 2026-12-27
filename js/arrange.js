@@ -34,14 +34,17 @@ const perOf = g => g.time.beats * 4 / g.time.beatType, styleOf = (g, s) => g.tim
 export function phrases(g) { const n = g.bars <= 12 ? 4 : 8, L = []; for (let a = 0; a < g.bars; a += n) L.push({ a, n: Math.min(n, g.bars - a) }); if (L.length > 1 && L.at(-1).n < n / 2) { const x = L.pop(); L.at(-1).n += x.n; } return L; }
 
 /** Decide el papel de cada instrumento en cada frase. */
-export function plan(g, names) {
+export function plan(g, names, first) {
   const P = phrases(g), N = P.length, G = names.map(() => Array(N).fill('-')), I = names.map((n, i) => ({ n: base(n).name, i, f: famOf(n), r: range({ name: n }) })), lead = I.filter(x => !base(x.n).perc && !KEYS.test(x.n) && !GTR.test(x.n) && x.n !== 'Timbales'), others = lead.filter(x => !['Bajo eléctrico', 'Contrabajo', 'Tuba'].includes(x.n)); let bi = null;
   for (const b of BASS) { const x = lead.find(q => q.n === b); if (x && (others.length > 1 || !others.includes(x)) && lead.length > 1) { bi = x; break; } }
   for (const x of I) if (base(x.n).perc) G[x.i].fill('d'); else if (KEYS.test(x.n) || GTR.test(x.n)) G[x.i].fill(I.some(q => q !== x && lead.includes(q) && q !== bi) || I.some(q => q.i < x.i && !base(q.n).perc && !lead.includes(q)) ? 'k' : 'm'); if (bi) G[bi.i].fill('b');
   const L = lead.filter(x => x !== bi).sort((a, b) => b.r[3] - a.r[3] || a.i - b.i), low2 = L.filter(x => ['Tuba', 'Contrabajo', 'Bajo eléctrico'].includes(x.n) || (x.n === 'Saxo barítono' && L.length > 5)); for (const x of low2) G[x.i].fill('b'); const V = L.filter(x => !low2.includes(x)); if (!V.length) { if (bi && !I.some(x => G[x.i][0] === 'm')) G[bi.i].fill('m'); return { P, G }; }
   const FX = []; for (const f of ['met', 'mad', 'sax', 'cue', 'voz', 'per']) { const m = V.filter(x => x.f === f); if (m.length) FX.push(m); }
   const set = (x, p, r) => G[x.i][p] = r, vocal = V.find(x => x.f === 'voz');
+  const star = first && V.find(x => x.n === first);
   for (let p = 0; p < N; p++) {
+    // El instrumento reconocido en la grabación canta la melodía; los demás lo acompañan.
+    if (star) { let k = 0; for (const x of V) set(x, p, x === star ? 'm' : LOW.test(x.n) ? 'p' : (k++ + p) % 2 ? 'c' : 'h'); continue; }
     const last = p === N - 1 && N > 1, tutti = last || (N > 4 && p % 4 === 3);
     if (V.length <= 3 || FX.length === 1) { const turn = !last && p % 3 === 2 && V.length > 1 && !vocal, A = turn ? [V[1], V[0], ...V.slice(2)] : V; A.forEach((x, k) => set(x, p, k === 0 ? 'm' : turn && k === 1 ? 'c' : p === 0 && N > 2 && k > 2 ? 'p' : LOW.test(x.n) && k > 2 ? 'p' : 'h')); if (vocal) { V.forEach(x => { if (x !== vocal && G[x.i][p] === 'm') set(x, p, 'c'); }); set(vocal, p, 'm'); } continue; }
     if (tutti) { const top = (FX.find(f => f[0].f === 'met' && f.some(x => /Tromp|Flisc/.test(x.n))) || FX[0]); let h = 0; for (const x of V) set(x, p, x === top[0] ? 'm' : /^(Flautín|Flauta|Oboe|Clarinete en Mi♭|Violín|Flauta dulce|Glockenspiel|Xilófono)$/.test(x.n) ? 'o' : /Clarinete en Si/.test(x.n) ? (h++ % 2 ? 'h' : 'o') : LOW.test(x.n) ? (p % 2 ? 's' : 'p') : 'h'); continue; }

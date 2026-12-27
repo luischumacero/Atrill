@@ -4,7 +4,7 @@ import { Q, INSTR } from './model.js';
 import { Player } from './player.js';
 import { KINDS, SR } from './audio-ai.js';
 import * as G from './song.js';
-import { arrangeBox } from './arrange-ui.js';
+import { arrangeBox, heardText } from './arrange-ui.js';
 
 const NN = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'], RN = { m: 'Melodía', a: 'Armonía', b: 'Bajo' }, COL = { m: '#8fb8ff', a: '#8a9fc6', b: '#62cbb9' }, LET = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], SUF = { major: '', minor: 'm', dominant: '7', 'minor-seventh': 'm7', 'major-seventh': 'maj7', diminished: 'dim' };
 const KW = 54, TOP = 50, RUL = 24, BLACK = [1, 3, 6, 8, 10], noteName = m => NN[m % 12] + (Math.floor(m / 12) - 1), chName = c => LET[c.r] + SUF[c.k];
@@ -12,7 +12,7 @@ const TM = ['4/4', '3/4', '2/4', '6/8'], KEYN = ['Sol♭', 'Re♭', 'La♭', 'Mi
 
 /* ---------- lectura del audio ---------- */
 export const isAudio = f => /^audio\//.test(f.type) && !/midi/.test(f.type) || /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|aif|aiff)$/i.test(f.name) || /^video\/(mp4|webm|ogg)$/.test(f.type);
-let files = null; const FILES = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/nota.onnx', .23]], getFiles = on => files ||= (async () => { let n = 0; const [wasm, model] = await Promise.all(FILES.map(f => fetchBytes(f[0], k => on?.((n += k) / 15.03e6)))); return { wasm, model }; })().catch(e => { files = null; throw e; });
+let files = null; const FILES = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/nota.onnx', .23], ['models/ins.onnx', 3.6]], getFiles = on => files ||= (async () => { let n = 0; const [wasm, model, ins] = await Promise.all(FILES.map((f, i) => { const p = fetchBytes(f[0], k => on?.((n += k) / 18.6e6)); return i < 2 ? p : p.catch(() => null); })); return { wasm, model, ins }; })().catch(e => { files = null; throw e; });
 class Ear {
   constructor() { this.w = new Worker('js/audio.worker.js', { type: 'module' }); this.n = 0; this.p = {}; this.w.onmessage = ({ data: m }) => { const q = this.p[m.id]; if (!q) return; if ('p' in m) return q[2]?.(m.p, m.s); delete this.p[m.id]; m.e ? q[1](new Error(m.e)) : q[0](m.r); }; this.w.onerror = e => { for (const k in this.p) this.p[k][1](new Error('El transcriptor de audio se detuvo. ' + (e.message || ''))); this.p = {}; }; }
   call(o, tr, on) { return new Promise((a, b) => { this.p[++this.n] = [a, b, on]; this.w.postMessage({ id: this.n, ...o }, tr || []); }); }
@@ -39,12 +39,12 @@ export class Roll {
   }
   /* ---------- entrada ---------- */
   async audio(f) {
-    this.close(); const run = this.run = {}; this.show('roll'); const title = f.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
+    this.close(); const run = this.run = {}; this.show('roll'); const title = f.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' ').trim();
     this.r.innerHTML = `<div class="work" role="status"><h1>Escuchando el audio</h1><p>${esc(title)}</p><div class="bar"><i></i></div><p id="rl-st">Abriendo el archivo…</p><button class="ghost" data-a="cancel">Cancelar</button></div>`;
     const st = (t, p) => { if (this.run !== run) return; $('#rl-st', this.r).textContent = t; $('.bar i', this.r).style.width = p * 100 + '%'; };
     try {
-      const ac = this.pl.ctx(), fl = getFiles(p => { if (this.st0) st(`Preparando el transcriptor: ${Math.round(Math.min(1, p) * 15)} de 15 MB`, p * .15); }); fl.catch(() => { }); const { b, x, cut } = await decode(f, ac); if (this.run !== run) return; this.st0 = true; st('Preparando el transcriptor…', .02); const F = await fl; if (this.run !== run) return; this.st0 = false;
-      this.ear = new Ear(); await this.ear.call({ t: 'init', wasm: F.wasm.slice(), model: F.model.slice() }); const t0 = performance.now(); const g = await this.ear.call({ t: 'run', x }, [x.buffer], (p, s) => { const el = (performance.now() - t0) / 1000, left = p > .06 && s === 'notas' ? Math.ceil(el / p * (1 - p)) : null; st(s === 'ritmo' ? 'Buscando el pulso, los acordes y la melodía…' : `Detectando notas: ${Math.round(p / .93 * 100)} %` + (left > 2 ? `. Faltan unos ${left} s` : ''), .15 + p * .85); });
+      const ac = this.pl.ctx(), fl = getFiles(p => { if (this.st0) st(`Preparando el transcriptor: ${Math.round(Math.min(1, p) * 19)} de 19 MB`, p * .15); }); fl.catch(() => { }); const { b, x, cut } = await decode(f, ac); if (this.run !== run) return; this.st0 = true; st('Preparando el transcriptor…', .02); const F = await fl; if (this.run !== run) return; this.st0 = false;
+      this.ear = new Ear(); await this.ear.call({ t: 'init', wasm: F.wasm.slice(), model: F.model.slice(), ins: F.ins?.slice() }); const t0 = performance.now(); const g = await this.ear.call({ t: 'run', x }, [x.buffer], (p, s) => { const el = (performance.now() - t0) / 1000, left = p > .06 && s === 'notas' ? Math.ceil(el / p * (1 - p)) : null; st(s === 'timbre' ? 'Reconociendo los instrumentos…' : s === 'ritmo' ? 'Buscando el pulso, los acordes y la melodía…' : `Detectando notas: ${Math.round(p / .85 * 100)} %` + (left > 2 ? `. Faltan unos ${left} s` : ''), .15 + p * .85); });
       if (this.run !== run) return; g.title = title; this.pl.audio = b; this.open(g, true); if (cut) toast('Se transcribieron los primeros 10 minutos.');
     } catch (e) { if (this.run !== run) return; console.warn(e); this.close(); this.back(); toast(e.message || 'No se pudo transcribir el audio.', true); }
   }
@@ -68,7 +68,7 @@ export class Roll {
       <div class="rlbox" tabindex="0" aria-label="Piano roll"><div class="rlsz"><canvas></canvas></div></div>
       <footer class="rlfoot"><div class="rg" role="group" aria-label="Capas visibles">${Object.keys(RN).map(k => `<button data-v="${k}" aria-pressed="true"><i style="background:${COL[k]}"></i>${RN[k]} <span></span></button>`).join('')}</div><p id="rl-info" role="status"></p><div class="rg">${b('z-', '−', 'Alejar')}${b('z+', '+', 'Acercar')}</div></footer>`;
     this.box = $('.rlbox', this.r); this.cv = $('canvas', this.r); this.cx = this.cv.getContext('2d'); this.bind(); this.ro?.disconnect(); (this.ro = new ResizeObserver(() => { if (this.g && !this.r.hidden) { this.size(); this.paint(); } })).observe(this.box); this.size(); this.sync(); const L = g.notes.filter(n => n.r === 'm'), M = (L.length ? L : g.notes).map(n => n.m).sort((a, b) => a - b), mid = M[Math.floor(M.length / 2)] || 62; this.box.scrollTop = (108.5 - mid) * this.rh - (this.H - TOP) * .42; this.paint();
-    if (aud) this.info(`${g.notes.length} notas encontradas. ${g.groove ? 'Parece haber batería. ' : ''}¿Los compases no coinciden? Abre «Tempo y compás».`);
+    if (aud) this.info(`${g.notes.length} notas encontradas. ${g.groove ? 'Parece haber batería. ' : ''}${heardText(g)}¿Los compases no coinciden? Abre «Tempo y compás».`);
   }
   info(t) { this.msg = t; $('#rl-info', this.r).textContent = t; }
 

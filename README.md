@@ -32,6 +32,7 @@ node tests/b3.mjs pc
 
 - Lectura de imágenes: homr model weights by the homr contributors, https://github.com/liebharc/homr, CC BY-SA 4.0. Pesos convertidos a media precisión y divididos en archivos (`models/foto-*.bin`, `models/num.onnx`).
 - Transcripción de audio: Basic Pitch, de Spotify AB, https://github.com/spotify/basic-pitch, Apache-2.0.
+- Reconocimiento de instrumentos: YAMNet, de Google, https://github.com/tensorflow/models, Apache-2.0. Reducido a las clases de música y convertido a 8 bits (`models/ins.onnx`).
 - Verovio (LGPL-3.0), PDF.js (Apache-2.0), ONNX Runtime Web (MIT), JSZip (MIT), lamejs (LGPL-3.0).
 - Piano: Salamander Grand Piano V3, de Alexander Holm, CC BY 3.0, recortado y convertido a MP3.
 - Acordeón, coro, piano eléctrico, zampoña y sintetizador: FluidR3 GM, de Frank Wen, en la conversión de MIDI.js Soundfonts, CC BY 3.0.
