@@ -11,6 +11,11 @@
 
 No abras index.html directamente: el navegador bloquea parte de la app si no pasa por el servidor.
 
+VIDEOS DE YOUTUBE
+Usa Chrome o Edge en una computadora, con internet. En "Transcribir un audio" pega el enlace, pulsa
+"Reproducir y grabar" y acepta con "Compartir". Atril graba el sonido de la página mientras el video
+se reproduce, sin micrófono.
+
 TUS OBRAS
 Quedan en el navegador con el que abras Atril, no dentro de esta carpeta. Usa siempre el mismo
 navegador y no borres sus datos. Exporta en MusicXML lo que no quieras perder.
