@@ -21,6 +21,10 @@ Abre una partitura y pulsa "Digitación" en la barra de abajo. Toca una nota y v
 o las llaves, con otras formas de hacerla. Hay para flautín, flauta, clarinete, saxofones, trompeta,
 melófono, corno, trombón, barítono y tuba. "Tabla de posiciones" muestra todas las notas del instrumento.
 
+PAQUETE PARA LA BANDA
+Con la partitura abierta, entra en Herramientas y pulsa "Paquete para la banda". Elige los músicos y qué
+quieres darles, y Atril crea un ZIP con una carpeta para cada uno: su PDF y sus audios para estudiar.
+
 TUS OBRAS
 Quedan en el navegador con el que abras Atril, no dentro de esta carpeta. Usa siempre el mismo
 navegador y no borres sus datos. Exporta en MusicXML lo que no quieras perder.

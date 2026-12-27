@@ -86,6 +86,13 @@ function extend(ctx, b) {
   for (let c = 0; c < b.numberOfChannels; c++) { const s = b.getChannelData(c), o = out.getChannelData(c); o.set(s.subarray(0, z)); let p = z; while (p < N) { for (let i = 0; i < z - a && p - x + i < N; i++) { const q = p - x + i; if (i < x) { const k = i / x; o[q] = o[q] * Math.cos(k * Math.PI / 2) + s[a + i] * Math.sin(k * Math.PI / 2); } else o[q] = s[a + i]; } p += z - a - x; } }
   return out;
 }
+/** Los tiempos de cada compás, en segundos. */
+export function beatsOf(sc, tl) { const o = []; for (const b of tl.bars) { const tm = timeAt(sc, b.mi), cp = tm.beatType >= 8 && tm.beats % 3 === 0, u = cp ? Q * 12 / tm.beatType : Q * 4 / tm.beatType; for (let t = 0; t < b.len - 1; t += u) o.push({ s: tl.sec(b.t + t), hi: t === 0 }); } return o; }
+/** Claqueta y metrónomo para un audio. Con anacrusa cuenta también los tiempos que faltan en ella. */
+export function clicksFor(sc, tl, { count, metro, rate = 1 }) {
+  const L = []; let lead = 0; if (count && tl.bars.length) { const b = tl.bars[0], tm = timeAt(sc, b.mi), cp = tm.beatType >= 8 && tm.beats % 3 === 0, n = cp ? tm.beats / 3 : tm.beats, q = cp ? Q * 12 / tm.beatType : Q * 4 / tm.beatType, u = q / Q * 60 / (tl.tempos[0]?.bpm || 100) / rate, more = Math.max(0, Math.round(n - b.len / q)); for (let i = 0; i < n + (more < n ? more : 0); i++) L.push({ s: i * u, hi: i % n === 0 }); lead = L.length * u; }
+  if (metro) for (const b of beatsOf(sc, tl)) L.push({ s: lead + b.s / rate, hi: b.hi }); return { lead, L };
+}
 export class Player {
   constructor(cb) { this.cb = cb; this.rate = 1; this.metro = false; this.count = false; this.loop = null; this.reh = null; this.state = 'stop'; this.pos = 0; this.master = .9; }
   ctx() { if (!this.ac) { this.ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } if (this.ac.state !== 'running') this.ac.resume(); return this.ac; }
@@ -102,7 +109,7 @@ export class Player {
   fire(ac, dest, p, B, n, at, dur, live) { const k = this.synth(); if (k) return SYN.play(ac, dest, n, at, dur, live, k, this.fold(p)); if (n.smp) return SND.play(ac, dest, n, at, dur, live); const L = B[this.fold(p)]; if (!L?.length) return; let s = L[0]; for (const x of L) if (Math.abs(x.m - n.m) < Math.abs(s.m - n.m)) s = x; return this.play1(ac, dest, s.b, 2 ** ((n.m - s.m) / 12 + (n.ct || 0) / 1200), s.off, (n.hv ?? n.vel) * .62, Math.max(ac.currentTime, at + (n.jt || 0)), dur + (n.dl || 0), .14, live); }
   play1(ac, dest, b, rate, off, vel, at, dur, rel, live) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; const v = vel ** 1.6 * 1.1, end = at + Math.max(.04, dur); g.gain.setValueAtTime(v, at); g.gain.setValueAtTime(v, end); g.gain.setTargetAtTime(0, end, rel / 3.5); s.connect(g); g.connect(dest); s.start(at, off); s.stop(end + rel * 1.6); if (live) { live.add(s); s.onended = () => live.delete(s); } return s; }
   click(ac, dest, at, hi) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = hi ? 1650 : 1100; g.gain.setValueAtTime(.16, at); g.gain.exponentialRampToValueAtTime(.001, at + .05); o.connect(g); g.connect(dest); o.start(at); o.stop(at + .06); if (this.live) { this.live.add(o); o.onended = () => this.live?.delete(o); } }
-  beats() { const o = []; for (const b of this.tl.bars) { const tm = timeAt(this.sc, b.mi), cp = tm.beatType >= 8 && tm.beats % 3 === 0, u = cp ? Q * 12 / tm.beatType : Q * 4 / tm.beatType; for (let t = 0; t < b.len - 1; t += u) o.push({ s: this.tl.sec(b.t + t), hi: t === 0 }); } return o; }
+  beats() { return beatsOf(this.sc, this.tl); }
   async start(sc, tl, from = 0) {
     this.stop(true); const ac = this.ctx(), run = this.run = {}; this.sc = sc; this.tl = tl; this.cb.load?.(true); let B; try { B = await this.prepare(sc, tl); } finally { this.cb.load?.(false); } if (this.run !== run) return;
     this.B = B; this.G = this.graph(ac); this.str = this.strips(ac, this.G, sc); this.mix(); this.live = new Set(); this.bt = this.beats(); this.state = 'play'; let lead = .12;
@@ -128,13 +135,15 @@ export class Player {
   stop(silent, keep) { this.run = null; clearInterval(this.timer); this.kill(); if (this.G) { const g = this.G; g.g.gain.setTargetAtTime(0, this.ac.currentTime, .03); setTimeout(() => { g.g.disconnect(); g.stop(); }, 300); this.G = this.str = null; } this.state = 'stop'; if (keep == null && !silent) this.pos = 0; if (!silent) this.cb.state?.('stop'); }
   async preview(part, ms, dur = .5) { const ac = this.ctx(); if (!this.pg) { this.pg = SND.graph(ac, 2, this.A); this.ps = ac.createGain(); this.ps.gain.value = SND.kitGain(this.A?.kit); this.ps.connect(this.pg.g); const w = ac.createGain(); w.gain.value = .7; this.ps.connect(w); w.connect(this.pg.rv); } const f = this.fold(part), at = ac.currentTime + .03; for (const m of ms) if (this.synth() || !await SND.single(ac, this.ps, part, f, m, .72, at, dur, null, this.A?.touch || 0)) this.fire(ac, this.ps, part, this.synth() ? {} : { [f]: await bank(ac, f) }, { m, vel: .7, hv: .72 }, ac.currentTime + .01, dur); }
   /** Renderiza toda la obra a un AudioBuffer. */
-  async bounce(sc, tl, raw) {
-    const R = 44100; this.sc = sc; const B = await this.prepare(sc, tl), ac = new OfflineAudioContext(2, Math.ceil((tl.dur + (audioOf(sc).room === 'iglesia' ? 5 : 2.8)) * R), R);
-    const G = this.graph(ac), S = this.strips(ac, G, sc), solo = sc.parts.some(p => p.solo); sc.parts.forEach((p, i) => S[i].gain.value = p.mute || (solo && !p.solo) ? 0 : p.vol);
-    const N = tl.notes.filter(n => S[n.pi].gain.value).sort((x, y) => x.s - y.s), len = ac.length / R, W = 1.5; let k = 0; const feed = t => { while (k < N.length && N[k].s < t) { const n = N[k++]; this.fire(ac, S[n.pi], sc.parts[n.pi], B, n, n.s + .08, n.e - n.s); } };
+  async bounce(sc, tl, raw, { rate = 1, lead = 0, gain, clicks } = {}) {
+    const R = 44100; this.sc = sc; const B = await this.prepare(sc, tl), ac = new OfflineAudioContext(2, Math.ceil((lead + tl.dur / rate + (audioOf(sc).room === 'iglesia' ? 5 : 2.8)) * R), R);
+    const G = this.graph(ac), S = this.strips(ac, G, sc), solo = sc.parts.some(p => p.solo); sc.parts.forEach((p, i) => S[i].gain.value = gain ? gain(p, i) : p.mute || (solo && !p.solo) ? 0 : p.vol);
+    const N = tl.notes.filter(n => S[n.pi].gain.value).sort((x, y) => x.s - y.s), len = ac.length / R, W = 1.5; let k = 0; const feed = t => { while (k < N.length && lead + N[k].s / rate < t) { const n = N[k++]; this.fire(ac, S[n.pi], sc.parts[n.pi], B, n, lead + n.s / rate + .08, (n.e - n.s) / rate); } };
     // Se programa por tramos: con miles de notas a la vez el navegador tarda muchísimo más.
     if (ac.suspend) { feed(W + .5); for (let t = W; t < len - .1; t += W) ac.suspend(t).then(() => { feed(t + W + .5); ac.resume(); }); } else feed(1e9);
     const out = await ac.startRendering();
-    let pk = 0; for (let c = 0; c < 2; c++) for (const x of out.getChannelData(c)) if (Math.abs(x) > pk) pk = Math.abs(x); if (raw) return out; if (pk > .01) for (let c = 0; c < 2; c++) { const d = out.getChannelData(c), k = .94 / pk; for (let i = 0; i < d.length; i++) d[i] *= k; } return out;
+    let pk = 0; for (let c = 0; c < 2; c++) for (const x of out.getChannelData(c)) if (Math.abs(x) > pk) pk = Math.abs(x); if (raw) return out; if (pk > .01) for (let c = 0; c < 2; c++) { const d = out.getChannelData(c), k = .94 / pk; for (let i = 0; i < d.length; i++) d[i] *= k; }
+    for (const q of clicks || []) for (let c = 0; c < 2; c++) { const d = out.getChannelData(c), a = Math.round((q.s + .08) * R), f = 2 * Math.PI * (q.hi ? 1650 : 1100) / R; for (let i = 0; i < 2600 && a + i < d.length; i++) d[a + i] += (q.hi ? .34 : .24) * Math.exp(-i / 420) * (Math.sin(f * i) + Math.sin(3 * f * i) / 3); }
+    return out;
   }
 }
