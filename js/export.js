@@ -7,6 +7,7 @@ import { lyrSize } from './guide.js';
 import { useCap } from './ui.js';
 export const safe = s => (s || 'partitura').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'partitura';
 export async function saveFile(name, blob) {
+  if (window.AtrilApp) return (await import('./android.js')).save(name, blob);
   const d = await useCap('downloads', 6000);
   if (d) { try { await d.save({ filename: name, data: blob }); return true; } catch (e) { if (/declin|cancel|abort|denied/i.test((e.code || '') + (e.name || '') + e.message)) return false; throw new Error({ rate_limited: 'ya hay una descarga pendiente. Espera un momento y repite.', host_unavailable: 'esta aplicación no permite guardar archivos. Abre Atril en un navegador.', too_large: 'el archivo es demasiado grande para esta vista.' }[e.code] || 'no se pudo guardar el archivo aquí. ' + (e.message || e.code || '')); } }
   if (window.claude?.use) throw new Error('Esta vista no permite guardar archivos. Abre la página en claude.ai con tu cuenta.');

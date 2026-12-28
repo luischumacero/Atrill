@@ -18,6 +18,7 @@ Las obras se guardan en el navegador de cada persona, no en este repositorio.
 | `models/` | Modelos de lectura de fotos (`foto-*.bin`, `num.onnx`) y de audio (`nota.onnx`). |
 | `snd/`, `snd2/` | Grabaciones de instrumentos. |
 | `lib/` | Librerías de terceros. |
+| `android/` | App para Android. `android/compilar.sh` crea el APK; explica qué necesita al principio del archivo. |
 | `tests/` | Pruebas. |
 
 Las pruebas necesitan Node y Playwright. Con `npm start` en marcha:

@@ -363,4 +363,5 @@ $('#e-export').onclick = async () => {
   } catch (e) { console.warn(e); toast('No se pudo exportar: ' + e.message, true); } b.disabled = false; b.textContent = t0;
 };
 works(); { const r = window.claude?.hot; const go = async d => { if (d?.id) try { const o = await store.open(d.id); openScore(o.sc, o.kind, d.id, await store.getPages(d.id)); } catch { } }; r?.ready ? r.ready(go) : go(r?.data); }
+if (window.AtrilApp) import('./android.js').then(m => m.init({ importFiles, player, isAudio }));
 if (location.hostname === 'localhost') window.__a = { S, player, openScore, importFiles, view, run, toggleInput, roll };

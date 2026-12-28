@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">Atril</string>
+  <string name="abrir">Abrir en Atril</string>
+  <color name="azul">#0d2347</color>
+  <style name="Atril" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/azul</item><item name="android:statusBarColor">@color/azul</item><item name="android:navigationBarColor">@color/azul</item><item name="android:colorAccent">#1c55d6</item>
+  </style>
+</resources>
