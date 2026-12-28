@@ -8,11 +8,13 @@ import org.json.*; import org.junit.*; import org.junit.runner.RunWith; import o
 
 /** La app sobre el Android 8.1 simulado de Robolectric 3.8. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 27, manifest = "AndroidManifest.xml", shadows = AppTest.Web.class)
+@Config(sdk = 27, manifest = "AndroidManifest.xml", shadows = { AppTest.Web.class, AppTest.Destino.class })
 public class AppTest {
   static String ultimo, responde = "false";
   /** El simulador no ejecuta JavaScript: anota lo que la app le dice a la página. */
   @Implements(WebView.class) public static class Web extends ShadowWebView { @Implementation public void evaluateJavascript(String s, ValueCallback<String> c) { ultimo = s; if (c != null) c.onReceiveValue(responde); } }
+  /** El simulador descarta lo que se guarda en otra app; aquí se escribe de verdad. */
+  @Implements(ContentResolver.class) public static class Destino extends ShadowContentResolver { @Implementation public OutputStream openOutputStream(Uri u) { try { if ("file".equals(u.getScheme())) return new FileOutputStream(u.getPath()); } catch (IOException e) { /* no se puede */ } return null; } }
   MainActivity a;
   static byte[] leer(InputStream i) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
   MainActivity abrir(Intent i) { return a = Robolectric.buildActivity(MainActivity.class, i).setup().get(); }
@@ -32,6 +34,7 @@ public class AppTest {
     ShadowActivity.IntentForResult s = shadowOf(a).getNextStartedActivityForResult(); assertEquals(Intent.ACTION_CREATE_DOCUMENT, s.intent.getAction()); assertEquals("application/zip", s.intent.getType()); assertEquals("Himno a la alegría Trombón 1.zip", s.intent.getStringExtra(Intent.EXTRA_TITLE));
     File f = a.guardar; assertArrayEquals(d, leer(new FileInputStream(f))); File dest = File.createTempFile("destino", ".zip"); a.copiar(1, f, Uri.fromFile(dest)); shadowOf(a.getMainLooper()).runToEndOfTasks();
     assertArrayEquals(d, leer(new FileInputStream(dest))); assertTrue(ultimo, ultimo.contains("atrilSaved(1,true,null)")); assertFalse(f.exists());
+    guardar("b.zip", d); shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(0); a.copiar(2, a.guardar, Uri.parse("content://lleno/1")); assertTrue(ultimo, ultimo.contains("atrilSaved(2,false,\"el tel"));
   }
   @Test public void cancelaGuardar() { guardar("a.pdf", new byte[10]); shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(0); shadowOf(a).receiveResult(shadowOf(a).getNextStartedActivityForResult().intent, Activity.RESULT_CANCELED, null); assertTrue(ultimo.contains("atrilSaved(1,false,null)")); ultimo = null; guardar("b.pdf", new byte[10]); ShadowAlertDialog.getLatestAlertDialog().getButton(DialogInterface.BUTTON_NEGATIVE).performClick(); assertTrue(ultimo.contains("atrilSaved(2,false,null)")); }
   @Test public void comparte() throws Exception {
