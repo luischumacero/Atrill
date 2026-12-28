@@ -8,13 +8,13 @@ import org.json.*; import org.junit.*; import org.junit.runner.RunWith; import o
 
 /** La app sobre el Android 8.1 simulado de Robolectric 3.8. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 27, manifest = "AndroidManifest.xml", shadows = { AppTest.Web.class, AppTest.Destino.class })
+@Config(sdk = 27, manifest = "AndroidManifest.xml", shadows = { AppTest.Web.class })
 public class AppTest {
   static String ultimo, responde = "false";
   /** El simulador no ejecuta JavaScript: anota lo que la app le dice a la página. */
   @Implements(WebView.class) public static class Web extends ShadowWebView { @Implementation public void evaluateJavascript(String s, ValueCallback<String> c) { ultimo = s; if (c != null) c.onReceiveValue(responde); } }
   /** El simulador descarta lo que se guarda en otra app; aquí se escribe de verdad. */
-  @Implements(ContentResolver.class) public static class Destino extends ShadowContentResolver { @Implementation public OutputStream openOutputStream(Uri u) { try { if ("file".equals(u.getScheme())) return new FileOutputStream(u.getPath()); } catch (IOException e) { /* no se puede */ } return null; } }
+  @Implements(ContentResolver.class) public static class Destino { @Implementation public OutputStream openOutputStream(Uri u) { try { if ("file".equals(u.getScheme())) return new FileOutputStream(u.getPath()); } catch (IOException e) { /* no se puede */ } return null; } }
   MainActivity a;
   static byte[] leer(InputStream i) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
   MainActivity abrir(Intent i) { return a = Robolectric.buildActivity(MainActivity.class, i).setup().get(); }
@@ -29,7 +29,7 @@ public class AppTest {
     assertEquals(404, pide("/no.js").getStatusCode()); assertEquals(404, pide("/../x").getStatusCode()); assertEquals(404, pide("/__entrante/0").getStatusCode()); assertEquals(404, pide("/__entrante/x").getStatusCode());
   }
   MainActivity.Puente guardar(String nombre, byte[] datos) { MainActivity.Puente p = a.new Puente(); int id = p.empezar(nombre), N = 768 * 1024; for (int i = 0; i < datos.length; i += N) assertTrue(p.trozo(id, Base64.encodeToString(datos, i, Math.min(N, datos.length - i), Base64.NO_WRAP))); p.terminar(id); return p; }
-  @Test public void guarda() throws Exception {
+  @Test @Config(shadows = { AppTest.Web.class, AppTest.Destino.class }) public void guarda() throws Exception {
     byte[] d = new byte[2000000]; new Random(1).nextBytes(d); guardar("Himno a la alegría: Trombón/1.zip", d); AlertDialog x = ShadowAlertDialog.getLatestAlertDialog(); assertNotNull(x); shadowOf(x).clickOnItem(0);
     ShadowActivity.IntentForResult s = shadowOf(a).getNextStartedActivityForResult(); assertEquals(Intent.ACTION_CREATE_DOCUMENT, s.intent.getAction()); assertEquals("application/zip", s.intent.getType()); assertEquals("Himno a la alegría Trombón 1.zip", s.intent.getStringExtra(Intent.EXTRA_TITLE));
     File f = a.guardar; assertArrayEquals(d, leer(new FileInputStream(f))); File dest = File.createTempFile("destino", ".zip"); a.copiar(1, f, Uri.fromFile(dest)); shadowOf(a.getMainLooper()).runToEndOfTasks();
